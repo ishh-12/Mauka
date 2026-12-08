@@ -1,0 +1,6 @@
+/* Mauka Strict 3-Colour Theory Tokens: Carbon Black, Cobalt Blue, Acid Lime */
+:root {
+  --c-primary: #090B0E;
+  --c-secondary: #2563EB;
+  --c-accent: #A3E635;
+}

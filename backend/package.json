@@ -1,0 +1,56 @@
+{
+  "name": "@mauka/backend",
+  "allowScripts": {
+    "msgpackr-extract@3.0.7": true
+  },
+  "version": "1.0.0",
+  "description": "Mauka — Express API, Background Workers & Schedulers",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "dev": "nodemon --watch . --ignore uploads --ignore logs --ignore node_modules --ext js server.js",
+    "start": "node server.js",
+    "worker": "node worker.js",
+    "scheduler": "node schedulers/index.js",
+    "test": "node --experimental-vm-modules ../node_modules/.bin/jest --forceExit"
+  },
+  "dependencies": {
+    "axios": "^1.7.9",
+    "bcryptjs": "^2.4.3",
+    "bullmq": "^5.34.5",
+    "cheerio": "^1.0.0",
+    "compression": "^1.7.5",
+    "cors": "^2.8.5",
+    "date-fns": "^4.1.0",
+    "docx": "^9.1.0",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "express-async-errors": "^3.1.1",
+    "express-mongo-sanitize": "^2.2.0",
+    "express-rate-limit": "^7.5.0",
+    "helmet": "^8.0.0",
+    "hpp": "^0.2.3",
+    "ioredis": "^5.4.2",
+    "jsonwebtoken": "^9.0.2",
+    "mammoth": "^1.8.0",
+    "mongoose": "^8.9.4",
+    "morgan": "^1.10.0",
+    "multer": "^1.4.5-lts.1",
+    "node-cron": "^3.0.3",
+    "openai": "^4.78.1",
+    "pdf-parse": "^1.1.1",
+    "pdfkit": "^0.15.2",
+    "socket.io": "^4.8.1",
+    "twilio": "^5.5.1",
+    "uuid": "^11.0.5",
+    "winston": "^3.17.0",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@types/jest": "^29.5.14",
+    "jest": "^29.7.0",
+    "mongodb-memory-server": "^11.4.0",
+    "nodemon": "^3.1.9",
+    "supertest": "^7.0.0"
+  }
+}

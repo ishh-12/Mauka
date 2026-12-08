@@ -1,0 +1,29 @@
+{
+  "name": "mauka-career-copilot",
+  "version": "1.0.0",
+  "description": "Mauka — Autonomous AI Career Copilot (MERN Stack)",
+  "private": true,
+  "workspaces": [
+    "frontend",
+    "backend"
+  ],
+  "scripts": {
+    "dev": "concurrently \"npm run dev:backend\" \"npm run dev:frontend\"",
+    "dev:backend": "npm run dev --workspace=backend",
+    "dev:frontend": "npm run dev --workspace=frontend",
+    "build": "npm run build --workspace=frontend",
+    "start": "npm run start --workspace=backend",
+    "worker": "npm run worker --workspace=backend",
+    "scheduler": "npm run scheduler --workspace=backend",
+    "install:all": "npm install",
+    "lint": "npm run lint --workspace=frontend",
+    "test": "npm run test --workspace=backend"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0"
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "npm": ">=10.0.0"
+  }
+}
