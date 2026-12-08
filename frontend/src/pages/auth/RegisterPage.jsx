@@ -17,8 +17,8 @@ export default function RegisterPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setErrors({});
-    if (form.password.length < 8) {
-      setErrors({ password: 'Password must be at least 8 characters' });
+    if (form.password.length < 8 || !/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/.test(form.password)) {
+      setErrors({ password: 'Password must be 8+ chars with uppercase, lowercase, and a number' });
       return;
     }
     setLoading(true);
@@ -27,6 +27,10 @@ export default function RegisterPage() {
       toast.success(`Welcome, ${user.firstName}! Setting up your career agent...`);
       navigate('/onboarding');
     } catch (err) {
+      if (!err.response) {
+        toast.error('Cannot reach the server. Please ensure the backend is running on port 5001.');
+        return;
+      }
       const apiErrors = err.response?.data?.errors;
       if (apiErrors) {
         const map = {};

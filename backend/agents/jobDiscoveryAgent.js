@@ -52,19 +52,7 @@ export async function runJobDiscovery(userId, options = {}) {
     })
   );
 
-  // 2. Sync curated newly-launched roles across UseAstra, Internshala, LinkedIn, Startups & Official Sites
-  try {
-    const curated = getNewlyLaunchedMultiSourceJobs();
-    for (const jobData of curated) {
-      const saved = await upsertJob(jobData);
-      if (saved.created) results.discovered += 1;
-      else results.updated += 1;
-    }
-  } catch (err) {
-    logger.warn(`[JobDiscovery] Curated feed error: ${err.message}`);
-  }
-
-  // 3. Company ATS feeds (Greenhouse / Lever / Ashby)
+  // 2. Company ATS feeds (Greenhouse / Lever / Ashby)
   const companies = await Company.find({ isTracked: true, discoveryEnabled: true }).limit(10);
   for (const company of companies) {
     try {

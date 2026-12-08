@@ -32,20 +32,20 @@ export async function register(req, res, next) {
     // Set up default permissions (all auto-allowed so no prompts)
     await initDefaultPermissions(user._id);
 
-    // Send verification email
-    try {
-      await sendEmail({
+    // Send verification email non-blocking so slow/offline SMTP never blocks account creation
+    setImmediate(() => {
+      sendEmail({
         to: email,
-        subject: 'Verify your Career Copilot account',
+        subject: 'Verify your Mauka account',
         template: 'email-verification',
         data: {
           firstName,
-          verificationUrl: `${process.env.CLIENT_URL}/auth/verify-email?token=${verificationToken}`,
+          verificationUrl: `${process.env.CLIENT_URL || 'http://localhost:5173'}/auth/verify-email?token=${verificationToken}`,
         },
+      }).catch((emailErr) => {
+        logger.warn('Verification email failed to send:', emailErr.message);
       });
-    } catch (emailErr) {
-      logger.warn('Verification email failed to send:', emailErr.message);
-    }
+    });
 
     const accessToken = signAccessToken({ userId: user._id });
     const refreshToken = signRefreshToken({ userId: user._id });

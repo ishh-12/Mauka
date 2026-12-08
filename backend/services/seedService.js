@@ -1,6 +1,8 @@
 import logger from '../utils/logger.js';
 
 export async function seedCompanies() {
+  logger.info('[Seed] Synthetic company seeding is disabled');
+  return;
   const { default: Company } = await import('../models/Company.js');
   const count = await Company.countDocuments();
   if (count > 0) return;
@@ -30,6 +32,8 @@ export async function seedCompanies() {
 }
 
 export async function seedJobs() {
+  logger.info('[Seed] Synthetic job seeding is disabled');
+  return;
   const { default: Job } = await import('../models/Job.js');
   const { getNewlyLaunchedMultiSourceJobs } = await import('../agents/jobDiscoveryAgent.js');
 

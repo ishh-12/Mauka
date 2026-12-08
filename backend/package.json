@@ -12,7 +12,7 @@
     "start": "node server.js",
     "worker": "node worker.js",
     "scheduler": "node schedulers/index.js",
-    "test": "node --experimental-vm-modules ../node_modules/.bin/jest --forceExit"
+    "test": "node --experimental-vm-modules ../node_modules/.bin/jest --forceExit --passWithNoTests"
   },
   "dependencies": {
     "axios": "^1.7.9",

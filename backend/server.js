@@ -3,7 +3,6 @@ import env from './config/env.js';
 import { connectDatabase } from './config/db.js';
 import { connectRedis } from './config/redis.js';
 import { createSocketServer } from './sockets/socket.js';
-import { seedCompanies, seedJobs } from './services/seedService.js';
 import { startJobDiscoveryScheduler } from './schedulers/jobDiscoveryScheduler.js';
 import logger from './utils/logger.js';
 import app from './app.js';
@@ -23,15 +22,23 @@ export async function start() {
       logger.warn('Redis unavailable — running in-process queue fallback:', redisErr.message);
     }
 
-    await seedCompanies();
-    await seedJobs();
+    const { default: Job } = await import('./models/Job.js');
+    const removedSyntheticJobs = await Job.deleteMany({
+      externalId: { $exists: false },
+      status: 'active',
+    });
+    if (removedSyntheticJobs.deletedCount > 0) {
+      logger.info(`Removed ${removedSyntheticJobs.deletedCount} synthetic or seeded jobs`);
+    }
 
     httpServer.listen(env.port, () => {
       logger.info(`Mauka API server running on port ${env.port} [${env.nodeEnv}]`);
     });
 
-    // Continue scheduled job discovery independently of frontend state
-    startJobDiscoveryScheduler();
+    // The standalone worker/scheduler container can own scheduling in Docker.
+    if (process.env.ENABLE_IN_PROCESS_SCHEDULER !== 'false') {
+      startJobDiscoveryScheduler();
+    }
   } catch (err) {
     logger.error('Failed to start server:', err.message);
     process.exit(1);

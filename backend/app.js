@@ -35,6 +35,9 @@ const app = express();
 app.use(cors({
   origin: (origin, cb) => {
     if (!origin || env.allowedOrigins.includes(origin)) return cb(null, true);
+    if (env.nodeEnv !== 'production' && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) {
+      return cb(null, true);
+    }
     return cb(new Error(`CORS: origin ${origin} not allowed`));
   },
   credentials: true,
@@ -63,6 +66,18 @@ if (!fs.existsSync(UPLOAD_ROOT)) fs.mkdirSync(UPLOAD_ROOT, { recursive: true });
 app.use('/uploads', express.static(UPLOAD_ROOT));
 
 // ── Health check ───────────────────────────────────────────────────────────
+app.get('/', (_req, res) => {
+  if (env.nodeEnv === 'production' && fs.existsSync(path.join(__dirname, '../frontend/dist/index.html'))) {
+    return res.sendFile(path.join(__dirname, '../frontend/dist/index.html'));
+  }
+
+  res.json({
+    service: 'mauka-career-copilot-api',
+    status: 'running',
+    health: '/health',
+  });
+});
+
 app.get('/health', (_req, res) => {
   res.json({
     status: 'ok',
