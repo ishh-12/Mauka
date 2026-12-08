@@ -87,6 +87,18 @@ app.use(`${API}/permissions`, permissionRoutes);
 app.use(`${API}/analytics`, analyticsRoutes);
 app.use(`${API}/billing`, billingRoutes);
 
+// ── Serve built React frontend in single-service production mode ───────────
+const FRONTEND_DIST = path.resolve(__dirname, '../frontend/dist');
+if (env.nodeEnv === 'production' && fs.existsSync(FRONTEND_DIST)) {
+  app.use(express.static(FRONTEND_DIST));
+  app.get('*', (req, res, next) => {
+    if (req.path.startsWith('/api') || req.path.startsWith('/uploads') || req.path.startsWith('/socket.io')) {
+      return next();
+    }
+    return res.sendFile(path.join(FRONTEND_DIST, 'index.html'));
+  });
+}
+
 // ── 404 + Error handler ────────────────────────────────────────────────────
 app.use(notFound);
 app.use(errorHandler);
