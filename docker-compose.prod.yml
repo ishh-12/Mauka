@@ -1,0 +1,118 @@
+services:
+  frontend:
+    image: ${GHCR_REGISTRY:-ghcr.io}/${GHCR_OWNER:-owner}/mauka-frontend:${IMAGE_TAG:-latest}
+    ports:
+      - "8080:8080"
+    depends_on:
+      backend-api:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - mauka
+
+  backend-api:
+    image: ${GHCR_REGISTRY:-ghcr.io}/${GHCR_OWNER:-owner}/mauka-backend:${IMAGE_TAG:-latest}
+    ports:
+      - "127.0.0.1:5001:5001"
+    environment:
+      NODE_ENV: production
+      PORT: 5001
+      API_VERSION: v1
+      MONGODB_URI: ${MONGODB_URI}
+      REDIS_URL: redis://redis:6379
+      USE_EXTERNAL_WORKER: "true"
+      ENABLE_IN_PROCESS_SCHEDULER: "false"
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-15m}
+      JWT_REFRESH_EXPIRES_IN: ${JWT_REFRESH_EXPIRES_IN:-30d}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o}
+      CLIENT_URL: ${CLIENT_URL}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      EMAIL_FROM: ${EMAIL_FROM:-}
+      EMAIL_FROM_NAME: ${EMAIL_FROM_NAME:-Career Copilot}
+      TWILIO_ACCOUNT_SID: ${TWILIO_ACCOUNT_SID:-}
+      TWILIO_AUTH_TOKEN: ${TWILIO_AUTH_TOKEN:-}
+      TWILIO_PHONE_FROM: ${TWILIO_PHONE_FROM:-}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:-}
+      WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-5}
+      DISCOVERY_INTERVAL_HOURS: ${DISCOVERY_INTERVAL_HOURS:-3}
+      MAX_JOBS_PER_CYCLE: ${MAX_JOBS_PER_CYCLE:-100}
+      UPLOAD_DIR: /app/uploads
+    volumes:
+      - uploads:/app/uploads
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - mauka
+
+  backend-worker:
+    image: ${GHCR_REGISTRY:-ghcr.io}/${GHCR_OWNER:-owner}/mauka-backend:${IMAGE_TAG:-latest}
+    command: ["npm", "run", "worker", "--workspace=backend"]
+    environment:
+      NODE_ENV: production
+      MONGODB_URI: ${MONGODB_URI}
+      REDIS_URL: redis://redis:6379
+      USE_EXTERNAL_WORKER: "true"
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o}
+      WORKER_HEALTH_PORT: 5101
+      DISABLE_INTERNAL_SCHEDULERS: "true"
+      WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-5}
+      UPLOAD_DIR: /app/uploads
+    volumes:
+      - uploads:/app/uploads
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - mauka
+
+  backend-scheduler:
+    image: ${GHCR_REGISTRY:-ghcr.io}/${GHCR_OWNER:-owner}/mauka-backend:${IMAGE_TAG:-latest}
+    command: ["npm", "run", "scheduler", "--workspace=backend"]
+    environment:
+      NODE_ENV: production
+      MONGODB_URI: ${MONGODB_URI}
+      REDIS_URL: redis://redis:6379
+      DISCOVERY_INTERVAL_HOURS: ${DISCOVERY_INTERVAL_HOURS:-3}
+      SCHEDULER_HEALTH_PORT: 5102
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - mauka
+
+  redis:
+    image: redis:7-alpine
+    command: redis-server --appendonly yes --maxmemory 256mb --maxmemory-policy noeviction
+    volumes:
+      - redis-data:/data
+    restart: unless-stopped
+    networks:
+      - mauka
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+networks:
+  mauka:
+    driver: bridge
+
+volumes:
+  redis-data:
+  uploads:

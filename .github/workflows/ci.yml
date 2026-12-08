@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches: [main, development]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm ci
+      - name: Frontend lint
+        run: npm run lint
+      - name: Frontend tests
+        run: npm run test --workspace=frontend
+      - name: Backend tests
+        run: npm test
+      - name: Frontend build
+        run: npm run build
+      - name: Dependency security audit
+        run: npm audit --omit=dev --audit-level=critical

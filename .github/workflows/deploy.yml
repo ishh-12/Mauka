@@ -1,0 +1,61 @@
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: ["Docker Build and Publish"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Check deployment secrets
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+          GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
+        run: |
+          test -n "$DEPLOY_HOST" || { echo "Missing DEPLOY_HOST secret"; exit 1; }
+          test -n "$DEPLOY_USER" || { echo "Missing DEPLOY_USER secret"; exit 1; }
+          test -n "$DEPLOY_SSH_KEY" || { echo "Missing DEPLOY_SSH_KEY secret"; exit 1; }
+          test -n "$DEPLOY_PATH" || { echo "Missing DEPLOY_PATH secret"; exit 1; }
+          test -n "$GHCR_TOKEN" || { echo "Missing GHCR_TOKEN secret for private package pulls"; exit 1; }
+
+      - uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          port: ${{ secrets.DEPLOY_PORT || 22 }}
+          envs: DEPLOY_TAG,GHCR_OWNER,GHCR_TOKEN
+          script: |
+            set -e
+            cd "${{ secrets.DEPLOY_PATH }}"
+            DEPLOY_TAG="${{ github.event.workflow_run.head_sha || github.sha }}"
+            GHCR_OWNER="${{ github.repository_owner }}"
+            echo "${{ secrets.GHCR_TOKEN }}" | docker login ghcr.io -u "${{ github.repository_owner }}" --password-stdin
+            if [ -f .last-successful-tag ]; then cp .last-successful-tag .rollback-tag; fi
+            IMAGE_TAG="$DEPLOY_TAG" docker compose -f docker-compose.prod.yml pull
+            IMAGE_TAG="$DEPLOY_TAG" docker compose -f docker-compose.prod.yml up -d --remove-orphans
+            for i in $(seq 1 30); do
+              if curl -fsS http://127.0.0.1:8080/ >/dev/null && curl -fsS http://127.0.0.1:5001/health >/dev/null; then
+                echo "$DEPLOY_TAG" > .last-successful-tag
+                exit 0
+              fi
+              sleep 2
+            done
+            if [ -f .rollback-tag ]; then
+              OLD_TAG="$(cat .rollback-tag)"
+              echo "Health check failed; rolling back to $OLD_TAG"
+              IMAGE_TAG="$OLD_TAG" docker compose -f docker-compose.prod.yml up -d --remove-orphans
+            fi
+            exit 1

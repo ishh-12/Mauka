@@ -5,6 +5,7 @@
  */
 import 'dotenv/config';
 import cron from 'node-cron';
+import { createServer } from 'http';
 import { connectDatabase } from '../config/database.js';
 import { connectRedis } from '../config/redis.js';
 import { queueFullCycle } from '../queues/queues.js';
@@ -50,6 +51,20 @@ cron.schedule('* * * * *', async () => {
   const count = await User.countDocuments({ isActive: true, agentStatus: 'running' });
   logger.info(`[Scheduler] Heartbeat — ${count} active agents`);
 });
+
+const healthServer = createServer((req, res) => {
+  if (req.url !== '/health') {
+    res.writeHead(404);
+    return res.end();
+  }
+  res.writeHead(200, { 'Content-Type': 'application/json' });
+  res.end(JSON.stringify({
+    status: 'ok',
+    service: 'mauka-scheduler',
+    timestamp: new Date().toISOString(),
+  }));
+});
+healthServer.listen(parseInt(process.env.SCHEDULER_HEALTH_PORT, 10) || 5102, '0.0.0.0');
 
 process.on('SIGTERM', () => { logger.info('[Scheduler] Stopping'); process.exit(0); });
 process.on('SIGINT', () => { logger.info('[Scheduler] Stopping'); process.exit(0); });

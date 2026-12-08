@@ -12,6 +12,17 @@ const io = createSocketServer(httpServer);
 
 export async function start() {
   try {
+    const required = ['JWT_SECRET', 'JWT_REFRESH_SECRET'];
+    if (env.nodeEnv === 'production') {
+      for (const name of required) {
+        if (!process.env[name] || /change-this|dev-/i.test(process.env[name])) {
+          throw new Error(`Missing production environment variable: ${name}`);
+        }
+      }
+      if (!env.mongodbUri) {
+        throw new Error('Missing production environment variable: MONGODB_URI');
+      }
+    }
     await connectDatabase();
     logger.info('Database connected');
 
@@ -48,5 +59,18 @@ export async function start() {
 if (env.nodeEnv !== 'test') {
   start();
 }
+
+async function shutdown(signal) {
+  logger.info(`[Server] ${signal} received; shutting down gracefully`);
+  try {
+    httpServer.close();
+    await io.close();
+  } finally {
+    process.exit(0);
+  }
+}
+
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('SIGINT', () => shutdown('SIGINT'));
 
 export { app, httpServer, io };

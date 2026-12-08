@@ -101,6 +101,13 @@ app.use(`${API}/notifications`, notificationRoutes);
 app.use(`${API}/permissions`, permissionRoutes);
 app.use(`${API}/analytics`, analyticsRoutes);
 app.use(`${API}/billing`, billingRoutes);
+app.get(`${API}/health`, (_req, res) => {
+  res.json({
+    status: 'ok',
+    service: 'mauka-career-copilot-api',
+    timestamp: new Date().toISOString(),
+  });
+});
 
 // ── Serve built React frontend in single-service production mode ───────────
 const FRONTEND_DIST = path.resolve(__dirname, '../frontend/dist');

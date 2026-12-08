@@ -4,6 +4,7 @@
  * Start with: npm run worker
  */
 import 'dotenv/config';
+import { createServer } from 'http';
 import { connectDatabase } from './config/db.js';
 import { connectRedis, isRedisAvailable } from './config/redis.js';
 import { startJobDiscoveryScheduler } from './schedulers/jobDiscoveryScheduler.js';
@@ -26,10 +27,29 @@ async function startWorkerProcess() {
     logger.info('[Worker] BullMQ workers active');
   }
 
-  startJobDiscoveryScheduler();
-  startDeadlineScheduler();
-  startCleanupScheduler();
-  logger.info('[Worker] Standalone worker & schedulers running');
+  if (process.env.DISABLE_INTERNAL_SCHEDULERS === 'true') {
+    logger.info('[Worker] Internal schedulers disabled; external scheduler process owns cron jobs');
+  } else {
+    startJobDiscoveryScheduler();
+    startDeadlineScheduler();
+    startCleanupScheduler();
+    logger.info('[Worker] Standalone worker & schedulers running');
+  }
+
+  const healthServer = createServer((req, res) => {
+    if (req.url !== '/health') {
+      res.writeHead(404);
+      return res.end();
+    }
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({
+      status: 'ok',
+      service: 'mauka-worker',
+      redis: isRedisAvailable() ? 'connected' : 'disconnected',
+      timestamp: new Date().toISOString(),
+    }));
+  });
+  healthServer.listen(parseInt(process.env.WORKER_HEALTH_PORT, 10) || 5101, '0.0.0.0');
 }
 
 startWorkerProcess().catch((err) => {
