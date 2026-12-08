@@ -10,7 +10,6 @@ WORKDIR /app
 ENV NODE_ENV=production
 ENV PORT=5001
 COPY --from=dependencies /app/node_modules ./node_modules
-COPY --from=dependencies /app/backend/node_modules ./backend/node_modules
 COPY package.json package-lock.json* ./
 COPY backend/package.json backend/package.json
 COPY backend/ backend/
