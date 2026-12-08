@@ -56,7 +56,7 @@ services:
 
   backend-worker:
     image: ${GHCR_REGISTRY:-ghcr.io}/${GHCR_OWNER:-owner}/mauka-backend:${IMAGE_TAG:-latest}
-    command: ["npm", "run", "worker", "--workspace=backend"]
+    command: ["node", "backend/worker.js"]
     environment:
       NODE_ENV: production
       MONGODB_URI: ${MONGODB_URI}
@@ -81,7 +81,7 @@ services:
 
   backend-scheduler:
     image: ${GHCR_REGISTRY:-ghcr.io}/${GHCR_OWNER:-owner}/mauka-backend:${IMAGE_TAG:-latest}
-    command: ["npm", "run", "scheduler", "--workspace=backend"]
+    command: ["node", "backend/schedulers/index.js"]
     environment:
       NODE_ENV: production
       MONGODB_URI: ${MONGODB_URI}

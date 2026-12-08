@@ -70,7 +70,7 @@ services:
     build:
       context: .
       dockerfile: backend/Dockerfile
-    command: ["npm", "run", "worker", "--workspace=backend"]
+    command: ["node", "backend/worker.js"]
     environment:
       NODE_ENV: production
       MONGODB_URI: ${MONGODB_URI:?Set MONGODB_URI to a MongoDB Atlas or MongoDB-compatible URI}
@@ -102,7 +102,7 @@ services:
     build:
       context: .
       dockerfile: backend/Dockerfile
-    command: ["npm", "run", "scheduler", "--workspace=backend"]
+    command: ["node", "backend/schedulers/index.js"]
     environment:
       NODE_ENV: production
       MONGODB_URI: ${MONGODB_URI:?Set MONGODB_URI to a MongoDB Atlas or MongoDB-compatible URI}
