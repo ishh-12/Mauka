@@ -10,7 +10,7 @@ COPY frontend/ frontend/
 WORKDIR /app/frontend
 RUN npm run build
 
-FROM nginx:1.27-alpine AS production
+FROM nginx:alpine AS production
 COPY docker/nginx/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/frontend/dist /usr/share/nginx/html
 RUN addgroup -S nginxapp && adduser -S nginxapp -G nginxapp \
